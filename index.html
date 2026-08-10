@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Flashcards Constructor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0b0b14;
+            --surface: rgba(22, 22, 38, 0.75);
+            --text: #e8e8f0;
+            --muted: #9090aa;
+            --border: rgba(255, 255, 255, 0.04);
+            --input-bg: rgba(255, 255, 255, 0.04);
+            --input-border: rgba(255, 255, 255, 0.06);
+            --accent: #a855f7;
+            --accent2: #ec4899;
+            --btn-bg: rgba(255, 255, 255, 0.04);
+            --btn-border: rgba(255, 255, 255, 0.06);
+            --btn-text: #d0d0e0;
+            --nav-btn-bg: rgba(255, 255, 255, 0.04);
+            --nav-btn-border: rgba(255, 255, 255, 0.06);
+            --nav-btn-text: #d0d0e0;
+            --counter-color: #8888aa;
+            --feedback-bg: rgba(168, 85, 247, 0.06);
+            --feedback-text: #c4b5d4;
+            --progress-bg: rgba(255, 255, 255, 0.04);
+            --stats-color: #6a6a8a;
+            --shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+            --container-border: rgba(168, 85, 247, 0.12);
+        }
+
+        body.light {
+            --bg: #f5f3f0;
+            --surface: rgba(255, 255, 255, 0.82);
+            --text: #1a1a2e;
+            --muted: #5a5a7a;
+            --border: rgba(0, 0, 0, 0.04);
+            --input-bg: rgba(0, 0, 0, 0.03);
+            --input-border: rgba(0, 0, 0, 0.08);
+            --btn-bg: rgba(0, 0, 0, 0.03);
+            --btn-border: rgba(0, 0, 0, 0.06);
+            --btn-text: #1a1a2e;
+            --nav-btn-bg: rgba(0, 0, 0, 0.03);
+            --nav-btn-border: rgba(0, 0, 0, 0.06);
+            --nav-btn-text: #1a1a2e;
+            --counter-color: #5a5a7a;
+            --feedback-bg: rgba(168, 85, 247, 0.06);
+            --feedback-text: #3d3d5a;
+            --progress-bg: rgba(0, 0, 0, 0.06);
+            --stats-color: #5a5a7a;
+            --shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+            --container-border: rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 30px 16px 60px;
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .ambient-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .ambient-blob { position: absolute; border-radius: 47% 53% 42% 58% / 55% 48% 52% 45%; background: radial-gradient(circle at center, rgba(168, 85, 247, 0.12) 0%, transparent 70%); box-shadow: 0 0 60px rgba(168, 85, 247, 0.2); animation: blobFloat 20s infinite alternate ease-in-out; }
+        .ambient-blob:nth-child(1) { width: 350px; height: 350px; top: -80px; left: -80px; }
+        .ambient-blob:nth-child(2) { width: 300px; height: 300px; bottom: -60px; right: -60px; background: radial-gradient(circle at center, rgba(236, 72, 153, 0.1) 0%, transparent 70%); animation-duration: 18s; }
+        .ambient-blob:nth-child(3) { width: 220px; height: 220px; top: 50%; left: 65%; background: radial-gradient(circle at center, rgba(6, 182, 212, 0.09) 0%, transparent 70%); animation-duration: 14s; }
+        .ambient-blob:nth-child(4) { width: 260px; height: 260px; top: 70%; left: 3%; background: radial-gradient(circle at center, rgba(250, 204, 21, 0.07) 0%, transparent 70%); animation-duration: 24s; }
+        @keyframes blobFloat { 0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.7; } 100% { transform: translate(35px, -30px) scale(1.1) rotate(8deg); opacity: 1; } }
+
+        .container { position: relative; z-index: 1; max-width: 780px; width: 100%; background: var(--surface); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-radius: 44px; padding: 36px 36px 44px; border: 1px solid var(--container-border); box-shadow: var(--shadow); }
+
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+        h1 { font-size: 30px; font-weight: 700; }
+        h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subhead { font-size: 14px; color: var(--muted); margin-bottom: 24px; padding-left: 14px; border-left: 3px solid var(--accent); line-height: 1.5; }
+
+        label { font-weight: 600; font-size: 12px; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 5px; }
+        input[type="text"], input[type="file"] { width: 100%; padding: 14px 18px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 20px; color: var(--text); font-size: 15px; font-family: inherit; margin-bottom: 8px; }
+        input:focus { outline: none; border-color: var(--accent); }
+        .hint-text { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+        .fit-picker { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+        .fit-btn { padding: 8px 16px; border: 2px solid var(--btn-border); border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--btn-bg); color: var(--btn-text); transition: 0.2s; }
+        .fit-btn.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.14); color: #fff; }
+
+        .style-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .style-btn { padding: 10px 18px; border: 2px solid var(--btn-border); border-radius: 40px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--btn-bg); color: var(--btn-text); transition: 0.2s; }
+        .style-btn:hover { border-color: var(--accent); }
+        .style-btn.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.14); color: #fff; box-shadow: 0 0 18px rgba(168, 85, 247, 0.2); }
+
+        .btn-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 20px; }
+        .btn { padding: 12px 26px; border-radius: 40px; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--btn-border); flex: 1 1 auto; justify-content: center; }
+        .btn:hover { transform: scale(1.02); }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #7c3aed); color: #fff; border: none; }
+        .btn-pink { background: linear-gradient(135deg, var(--accent2), #db2777); color: #fff; border: none; }
+        .btn-outline { background: transparent; border: 1.5px solid rgba(168, 85, 247, 0.25); }
+        .btn-sm { padding: 8px 18px; font-size: 12px; flex: 0 0 auto; }
+
+        .item-list { display: flex; flex-wrap: wrap; gap: 8px; min-height: 28px; }
+        .item-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(168, 85, 247, 0.06); border: 1px solid rgba(168, 85, 247, 0.08); border-radius: 30px; font-size: 13px; color: var(--text); }
+        .item-tag .remove { cursor: pointer; color: #8888aa; font-weight: 700; }
+        .item-tag .remove:hover { color: #fca5a5; }
+
+        .preview { margin-top: 8px; background: var(--border); border-radius: 28px; padding: 24px 26px 30px; border: 1px solid var(--border); min-height: 180px; }
+        .preview-title { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+        .preview-empty { color: var(--muted); font-size: 15px; text-align: center; padding: 30px 10px; }
+
+        .flashcard-container { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+        .flashcard { width: 100%; max-width: 380px; height: 250px; perspective: 1000px; cursor: pointer; }
+        .flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); transform-style: preserve-3d; border-radius: 26px; }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 26px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden; }
+        .flashcard-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .flashcard-front.fit-contain { background: #ffffff; }
+        .flashcard-front.fit-contain img { object-fit: contain; background: #ffffff; }
+        .flashcard-front .placeholder-icon { font-size: 60px; opacity: 0.25; }
+        .flashcard-back { transform: rotateY(180deg); }
+        .flashcard-back .word { font-size: 26px; font-weight: 600; }
+        .flashcard-back .sound-btn { margin-top: 14px; padding: 8px 20px; border: none; border-radius: 40px; font-size: 18px; cursor: pointer; background: rgba(168, 85, 247, 0.15); color: #d0d0e8; }
+        .flashcard-back .mark-btn { margin-top: 8px; padding: 6px 18px; border: none; border-radius: 30px; background: rgba(34, 197, 94, 0.12); color: #86efac; font-size: 13px; cursor: pointer; }
+
+        .flashcard-nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+        .flashcard-nav button { padding: 10px 22px; border-radius: 40px; font-size: 13px; cursor: pointer; background: var(--nav-btn-bg); color: var(--nav-btn-text); border: 1px solid var(--nav-btn-border); }
+        .flashcard-nav button:hover { background: rgba(168, 85, 247, 0.12); border-color: var(--accent); }
+        .flashcard-nav .counter { font-size: 13px; color: var(--counter-color); min-width: 55px; text-align: center; }
+
+        .progress-bar { width: 100%; max-width: 380px; height: 5px; background: var(--progress-bg); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.3s; border-radius: 10px; }
+        .stats { display: flex; justify-content: space-between; width: 100%; max-width: 380px; font-size: 12px; color: var(--stats-color); }
+        .task-feedback { margin-top: 12px; padding: 12px 16px; border-radius: 16px; font-weight: 500; font-size: 13px; background: var(--feedback-bg); color: var(--feedback-text); }
+
+        .save-section { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+        .save-section .hint { font-size: 13px; color: var(--muted); }
+        .save-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .magic-particle { position: fixed; pointer-events: none; z-index: 999; animation: particleBurst 0.8s ease-out forwards; }
+        .magic-particle.circle { border-radius: 50%; }
+        .magic-particle.square { border-radius: 2px; }
+        .magic-particle.diamond { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+        .magic-particle.triangle { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+        @keyframes particleBurst { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(calc(cos(var(--angle)) * var(--distance)), calc(sin(var(--angle)) * var(--distance))) scale(0); opacity: 0; } }
+        .firework { position: fixed; pointer-events: none; z-index: 998; width: 8px; height: 8px; animation: fireworkBurst 1.2s ease-out forwards; }
+        @keyframes fireworkBurst { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(calc(cos(var(--angle)) * var(--dist)), calc(sin(var(--angle)) * var(--dist))) scale(0); opacity: 0; } }
+
+        /* === CARD STYLES === */
+        .style-rainbow .flashcard-front, .style-rainbow .flashcard-back { border: 6px solid transparent; background: linear-gradient(#fffef0, #fffef0) padding-box, linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #ff6b6b) border-box; box-shadow: 0 0 40px rgba(255, 107, 107, 0.15); animation: rainbowShift 4s ease-in-out infinite; }
+        @keyframes rainbowShift { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(10deg); } }
+        .style-rainbow .flashcard-back { background: linear-gradient(#fff8f0, #fff0f8) padding-box, linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #ff6b6b) border-box; }
+        .style-rainbow .flashcard-back .word { color: #2a1a3a; }
+        .style-rainbow .flashcard-back .sound-btn { background: rgba(255, 107, 107, 0.15); color: #ff6b6b; }
+        .style-space .flashcard-front, .style-space .flashcard-back { border: 3px solid #1e3a5f; background: linear-gradient(180deg, #0a1226, #14203d); box-shadow: 0 0 30px rgba(30, 58, 95, 0.5), inset 0 0 30px rgba(255,255,255,0.02); }
+        .style-space .flashcard-back .word { color: #d0e0ff; }
+        .style-space .flashcard-back .sound-btn { background: rgba(90, 138, 204, 0.2); color: #8ab4f8; }
+        .style-neon .flashcard-front, .style-neon .flashcard-back { border: 3px solid #39ff14; background: #0a0a0a; box-shadow: 0 0 40px rgba(57, 255, 20, 0.3), 0 0 80px rgba(57, 255, 20, 0.1); }
+        .style-neon .flashcard-back .word { color: #39ff14; text-shadow: 0 0 20px rgba(57, 255, 20, 0.6); }
+        .style-neon .flashcard-back .sound-btn { background: rgba(57, 255, 20, 0.15); color: #39ff14; }
+        .style-classic .flashcard-front, .style-classic .flashcard-back { border: 1px solid #d0d0d0; background: #ffffff; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04); }
+        .style-classic .flashcard-back .word { color: #1a1a2e; }
+        .style-classic .flashcard-back .sound-btn { background: rgba(0, 0, 0, 0.04); color: #444; }
+
+        @media (max-width: 500px) { .container { padding: 22px 14px 30px; border-radius: 32px; } .btn-group .btn { flex: 1 1 100%; } .flashcard { height: 200px; } .style-picker { gap: 6px; } .style-btn { padding: 8px 12px; font-size: 11px; } }
+    </style>
+</head>
+<body class="dark">
+
+    <div class="ambient-layer">
+        <div class="ambient-blob"></div><div class="ambient-blob"></div>
+        <div class="ambient-blob"></div><div class="ambient-blob"></div>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <h1>🖼️ <span>Flashcards</span> Constructor</h1>
+            <button class="btn btn-sm" id="themeToggle" style="flex:0 0 auto;">🌓 Theme</button>
+        </div>
+        <div class="subhead">Create interactive flashcards with images &amp; sound — up to 15 cards. ⌨️ ← → arrows, Space to flip, R to shuffle.</div>
+
+        <label for="fcTopic">📝 Topic / Title</label>
+        <input type="text" id="fcTopic" placeholder="e.g., Animals, Environmental Problems" />
+
+        <label>🎨 Card Style</label>
+        <div class="style-picker" id="stylePicker">
+            <button class="style-btn active" data-style="rainbow">🌈 Rainbow</button>
+            <button class="style-btn" data-style="space">🚀 Space</button>
+            <button class="style-btn" data-style="neon">🎯 Neon</button>
+            <button class="style-btn" data-style="classic">📝 Classic</button>
+        </div>
+
+        <label for="fcWord">✏️ Word</label>
+        <input type="text" id="fcWord" placeholder="e.g., fresh air" />
+
+        <label>📤 Image</label>
+        <input type="file" id="fcImage" accept="image/*" />
+        <div class="hint-text">💡 Tip: Use horizontal images (~800×500 px) for best results.</div>
+
+        <div class="fit-picker">
+            <span style="font-size:12px;text-transform:uppercase;color:var(--muted);">🖼️ Image Fit:</span>
+            <button class="fit-btn active" id="fitCoverBtn">📐 Cover</button>
+            <button class="fit-btn" id="fitContainBtn">📋 Contain</button>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" id="fcAddBtn">➕ Add Card</button>
+            <button class="btn btn-outline" id="fcClearBtn">🧹 Clear All</button>
+            <button class="btn btn-outline" id="fcResetProgressBtn">🔄 Reset Progress</button>
+        </div>
+
+        <div class="item-list" id="fcList"></div>
+
+        <div class="preview" id="previewArea">
+            <div class="preview-title">📋 PREVIEW · STUDENT VIEW</div>
+            <div id="previewContent">
+                <div class="preview-empty"><span style="display:block;font-size:40px;margin-bottom:8px;">🖼️</span>Add at least one flashcard.</div>
+            </div>
+        </div>
+
+        <div class="save-section">
+            <div class="hint">💾 Save as interactive HTML or printable PDF.</div>
+            <div class="save-btns">
+                <button class="btn btn-pink" id="saveHtmlBtn">💾 SAVE AS HTML</button>
+                <button class="btn btn-outline" id="savePdfBtn">📄 SAVE AS PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let flashcardData = [];
+        let flashcardIndex = 0;
+        let flashcardFlipped = false;
+        let progress = JSON.parse(localStorage.getItem('fcProgress')) || {};
+        let currentStyle = 'rainbow';
+        let imageFit = 'cover';
+        let isLight = localStorage.getItem('fcTheme') === 'light';
+        let sharedAudioCtx = null;
+        function getAudioContext() { if (!sharedAudioCtx) sharedAudioCtx = new(window.AudioContext || window.webkitAudioContext)(); if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume(); return sharedAudioCtx; }
+
+        const topicInput = document.getElementById('fcTopic');
+        const wordInput = document.getElementById('fcWord');
+        const fileInput = document.getElementById('fcImage');
+        const addBtn = document.getElementById('fcAddBtn');
+        const clearBtn = document.getElementById('fcClearBtn');
+        const resetProgressBtn = document.getElementById('fcResetProgressBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const fcList = document.getElementById('fcList');
+        const previewContent = document.getElementById('previewContent');
+        const saveHtmlBtn = document.getElementById('saveHtmlBtn');
+        const savePdfBtn = document.getElementById('savePdfBtn');
+        const stylePicker = document.getElementById('stylePicker');
+        const fitCoverBtn = document.getElementById('fitCoverBtn');
+        const fitContainBtn = document.getElementById('fitContainBtn');
+
+        function setTheme(light) { isLight = light; document.body.classList.toggle('light', light); localStorage.setItem('fcTheme', light ? 'light' : 'dark'); themeToggle.textContent = light ? '☀️ Light' : '🌙 Dark'; }
+        themeToggle.onclick = () => setTheme(!isLight);
+        setTheme(isLight);
+
+        stylePicker.addEventListener('click', function(e) { const btn = e.target.closest('.style-btn'); if (!btn) return; document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); currentStyle = btn.dataset.style; generatePreview(); });
+
+        fitCoverBtn.onclick = () => { imageFit = 'cover'; fitCoverBtn.classList.add('active'); fitContainBtn.classList.remove('active'); generatePreview(); };
+        fitContainBtn.onclick = () => { imageFit = 'contain'; fitContainBtn.classList.add('active'); fitCoverBtn.classList.remove('active'); generatePreview(); };
+
+        function renderList() { let html = ''; if (flashcardData.length === 0) { html = '<span style="color:var(--muted);font-size:13px;">No cards yet.</span>'; } else { flashcardData.forEach((c, i) => { html += `<span class="item-tag">${c.word} <span class="remove" data-index="${i}">✕</span></span>`; }); } fcList.innerHTML = html; document.querySelectorAll('#fcList .remove').forEach(el => { el.onclick = function() { const idx = parseInt(this.dataset.index); flashcardData.splice(idx, 1); if (flashcardIndex >= flashcardData.length) flashcardIndex = 0; renderList(); generatePreview(); }; }); }
+
+        addBtn.onclick = function() { const word = wordInput.value.trim(); if (!word) { alert('Please enter a word.'); return; } const file = fileInput.files[0]; if (!file) { alert('Please select an image.'); return; } if (flashcardData.length >= 15) { alert('Maximum 15 cards.'); return; } const reader = new FileReader(); reader.onload = function(e) { flashcardData.push({ word, image: e.target.result }); wordInput.value = ''; fileInput.value = ''; renderList(); generatePreview(); }; reader.readAsDataURL(file); };
+        clearBtn.onclick = function() { if (flashcardData.length === 0) return; if (confirm('Delete all?')) { flashcardData = []; flashcardIndex = 0; flashcardFlipped = false; progress = {}; localStorage.setItem('fcProgress', JSON.stringify(progress)); renderList(); generatePreview(); } };
+        resetProgressBtn.onclick = function() { progress = {}; localStorage.setItem('fcProgress', JSON.stringify(progress)); generatePreview(); };
+
+        function spawnMagicParticles(x, y) { const shapes = ['circle', 'diamond', 'square', 'triangle']; const colors = ['#a855f7', '#ec4899', '#06b6d4', '#facc15', '#ff6b6b', '#86efac']; for (let i = 0; i < 14; i++) { const p = document.createElement('div'); p.className = 'magic-particle ' + shapes[Math.floor(Math.random() * shapes.length)]; const size = 8 + Math.random() * 16; p.style.width = size + 'px'; p.style.height = size + 'px'; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = colors[Math.floor(Math.random() * colors.length)]; p.style.setProperty('--angle', Math.random() * 360); p.style.setProperty('--distance', (50 + Math.random() * 120) + 'px'); document.body.appendChild(p); setTimeout(() => p.remove(), 800); } }
+        function spawnFireworks() { const cx = window.innerWidth / 2; const cy = window.innerHeight / 2; const colors = ['#a855f7', '#ec4899', '#facc15', '#06b6d4', '#ff6b6b', '#86efac', '#ffffff']; for (let i = 0; i < 50; i++) { const p = document.createElement('div'); p.className = 'firework'; const size = 5 + Math.random() * 12; p.style.width = size + 'px'; p.style.height = size + 'px'; p.style.left = cx + 'px'; p.style.top = cy + 'px'; p.style.background = colors[Math.floor(Math.random() * colors.length)]; p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px'; p.style.setProperty('--angle', Math.random() * 360); p.style.setProperty('--dist', (100 + Math.random() * 350) + 'px'); document.body.appendChild(p); setTimeout(() => p.remove(), 1200); } }
+        let lastPct = -1;
+
+        function generatePreview() {
+            if (flashcardData.length === 0) { previewContent.innerHTML = `<div class="preview-empty"><span style="display:block;font-size:40px;margin-bottom:8px;">🖼️</span>Add at least one flashcard.</div>`; lastPct = -1; return; }
+            if (flashcardIndex >= flashcardData.length) flashcardIndex = 0;
+            const card = flashcardData[flashcardIndex]; const total = flashcardData.length; const isFlipped = flashcardFlipped; const topic = topicInput.value.trim() || 'Flashcards';
+            let frontContent = card.image ? `<img src="${card.image}" alt="${card.word}" />` : `<div class="placeholder-icon">🖼️</div>`;
+            const completed = Object.keys(progress).filter(k => progress[k]).length; const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+            if (lastPct >= 0 && lastPct < 100 && pct === 100) { spawnFireworks(); } lastPct = pct;
+            const fitClass = imageFit === 'contain' ? 'fit-contain' : '';
+
+            previewContent.innerHTML = `
+            <div class="flashcard-container style-${currentStyle}">
+                <div style="font-weight:700;font-size:16px;margin-bottom:4px;">🖼️ ${topic}</div>
+                <div class="flashcard ${isFlipped ? 'flipped' : ''}" id="flashcardEl">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front ${fitClass}">${frontContent}</div>
+                        <div class="flashcard-back">
+                            <div class="word">${card.word}</div>
+                            <button class="sound-btn" id="fcSoundBtn">🔊</button>
+                            <button class="mark-btn" id="fcMarkBtn">${progress[card.word] ? '✅ Learned' : '📘 Mark as Learned'}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flashcard-nav">
+                    <button id="fcPrev">◀ Prev</button><span class="counter">${flashcardIndex + 1} / ${total}</span><button id="fcNext">Next ▶</button><button id="fcShuffle">🔀 Shuffle</button>
+                </div>
+                <div class="progress-bar"><div class="fill" style="width:${pct}%;"></div></div>
+                <div class="stats"><span>📊 ${completed} / ${total} learned</span><span>${pct}%</span></div>
+                <div class="task-feedback">💡 Click to flip. ⌨️ ← → arrows · Space · R</div>
+            </div>`;
+            attachPreviewEvents();
+        }
+
+        function playFlipSound() { try { const ctx = getAudioContext(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 800; osc.type = 'sine'; gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15); osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.15); } catch(e) {} }
+
+        function attachPreviewEvents() {
+            const el = document.getElementById('flashcardEl'); if (el) { el.onclick = function(e) { flashcardFlipped = !flashcardFlipped; playFlipSound(); const rect = el.getBoundingClientRect(); spawnMagicParticles(rect.left + rect.width / 2, rect.top + rect.height / 2); generatePreview(); }; }
+            const prevBtn = document.getElementById('fcPrev'); const nextBtn = document.getElementById('fcNext'); const shuffleBtn = document.getElementById('fcShuffle');
+            if (prevBtn) prevBtn.onclick = function() { if (flashcardData.length === 0) return; flashcardIndex = (flashcardIndex - 1 + flashcardData.length) % flashcardData.length; flashcardFlipped = false; generatePreview(); };
+            if (nextBtn) nextBtn.onclick = function() { if (flashcardData.length === 0) return; flashcardIndex = (flashcardIndex + 1) % flashcardData.length; flashcardFlipped = false; generatePreview(); };
+            if (shuffleBtn) shuffleBtn.onclick = function() { if (flashcardData.length === 0) return; for (let i = flashcardData.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [flashcardData[i], flashcardData[j]] = [flashcardData[j], flashcardData[i]]; } flashcardIndex = 0; flashcardFlipped = false; generatePreview(); };
+            const soundBtn = document.getElementById('fcSoundBtn'); const markBtn = document.getElementById('fcMarkBtn');
+            if (soundBtn) soundBtn.onclick = function(e) { e.stopPropagation(); const word = flashcardData[flashcardIndex]?.word; if (word) { const utterance = new SpeechSynthesisUtterance(word); utterance.lang = 'en-GB'; utterance.rate = 0.8; window.speechSynthesis.speak(utterance); } };
+            if (markBtn) markBtn.onclick = function(e) { e.stopPropagation(); const word = flashcardData[flashcardIndex]?.word; if (word) { progress[word] = !progress[word]; localStorage.setItem('fcProgress', JSON.stringify(progress)); generatePreview(); } };
+        }
+
+        document.addEventListener('keydown', function(e) { if (flashcardData.length === 0) return; if (e.target.tagName === 'INPUT' && e.target.type === 'text') return; if (e.key === 'ArrowLeft') { e.preventDefault(); flashcardIndex = (flashcardIndex - 1 + flashcardData.length) % flashcardData.length; flashcardFlipped = false; generatePreview(); } else if (e.key === 'ArrowRight') { e.preventDefault(); flashcardIndex = (flashcardIndex + 1) % flashcardData.length; flashcardFlipped = false; generatePreview(); } else if (e.key === ' ') { e.preventDefault(); flashcardFlipped = !flashcardFlipped; playFlipSound(); const el = document.getElementById('flashcardEl'); if (el) { const rect = el.getBoundingClientRect(); spawnMagicParticles(rect.left + rect.width / 2, rect.top + rect.height / 2); } generatePreview(); } else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); for (let i = flashcardData.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [flashcardData[i], flashcardData[j]] = [flashcardData[j], flashcardData[i]]; } flashcardIndex = 0; flashcardFlipped = false; generatePreview(); } });
+
+        function getStyleCSS(style) { switch(style) { case 'rainbow': return `.flashcard-front,.flashcard-back{border:6px solid transparent;background:linear-gradient(#fffef0,#fffef0) padding-box,linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#ff9ff3,#ff6b6b) border-box;box-shadow:0 0 40px rgba(255,107,107,0.15);animation:rainbowShift 4s ease-in-out infinite}.flashcard-back{background:linear-gradient(#fff8f0,#fff0f8) padding-box,linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#ff9ff3,#ff6b6b) border-box}.flashcard-back .word{color:#2a1a3a}.flashcard-back .sound-btn{background:rgba(255,107,107,0.15);color:#ff6b6b}@keyframes rainbowShift{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(10deg)}}`; case 'space': return `.flashcard-front,.flashcard-back{border:3px solid #1e3a5f;background:linear-gradient(180deg,#0a1226,#14203d);box-shadow:0 0 30px rgba(30,58,95,0.5)}.flashcard-back .word{color:#d0e0ff}.flashcard-back .sound-btn{background:rgba(90,138,204,0.2);color:#8ab4f8}`; case 'neon': return `.flashcard-front,.flashcard-back{border:3px solid #39ff14;background:#0a0a0a;box-shadow:0 0 40px rgba(57,255,20,0.3),0 0 80px rgba(57,255,20,0.1)}.flashcard-back .word{color:#39ff14;text-shadow:0 0 20px rgba(57,255,20,0.6)}.flashcard-back .sound-btn{background:rgba(57,255,20,0.15);color:#39ff14}`; case 'classic': return `.flashcard-front,.flashcard-back{border:1px solid #d0d0d0;background:#ffffff;box-shadow:0 4px 20px rgba(0,0,0,0.04)}.flashcard-back .word{color:#1a1a2e}.flashcard-back .sound-btn{background:rgba(0,0,0,0.04);color:#444}`; default: return ''; } }
+
+        function saveAsHTML() {
+            if (flashcardData.length === 0) { alert('Please add at least one flashcard.'); return; }
+            const data = flashcardData; const topic = topicInput.value.trim() || 'Flashcards'; const style = currentStyle;
+            const themeCSS = isLight ? `body{background:#f5f3f0;color:#1a1a2e}.flashcard-nav button{background:rgba(0,0,0,0.03);color:#1a1a2e;border-color:rgba(0,0,0,0.06)}.flashcard-nav .counter{color:#5a5a7a}.feedback{background:rgba(168,85,247,0.06);color:#3d3d5a}.subhead{color:#5a5a7a}.progress-bar{background:rgba(0,0,0,0.06)}.stats{color:#5a5a7a}` : `body{background:#0b0b14;color:#e8e8f0}.flashcard-nav button{background:rgba(255,255,255,0.04);color:#d0d0e0}.flashcard-nav .counter{color:#8a8aaa}.feedback{background:rgba(168,85,247,0.06);color:#c4b5d4}.subhead{color:#9a9ab0}.progress-bar{background:rgba(255,255,255,0.04)}.stats{color:#6a6a8a}`;
+            const styleCSS = getStyleCSS(style);
+            const fitCSS = imageFit === 'contain' 
+                ? `.flashcard-front{background:#ffffff}.flashcard-front img{width:100%;height:100%;object-fit:contain;background:#ffffff;display:block}` 
+                : `.flashcard-front img{width:100%;height:100%;object-fit:cover;display:block}`;
+            let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${topic}</title><style>*{margin:0;padding:0;box-sizing:border-box}img{max-width:100%;height:auto;display:block}body{font-family:'Segoe UI',sans-serif;padding:30px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}${themeCSS}h1{font-size:28px;margin-bottom:8px}h1 span{background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.subhead{margin-bottom:30px;border-left:3px solid #a855f7;padding-left:14px;font-size:14px}.flashcard-container{display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:450px}.flashcard{width:100%;height:280px;perspective:1000px;cursor:pointer}.flashcard-inner{position:relative;width:100%;height:100%;transition:transform 0.6s;transform-style:preserve-3d;border-radius:26px}.flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}.flashcard-front,.flashcard-back{position:absolute;width:100%;height:100%;backface-visibility:hidden;border-radius:26px;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}${fitCSS}.flashcard-front .placeholder{font-size:60px;opacity:0.25}.flashcard-back{transform:rotateY(180deg)}.flashcard-back .word{font-size:26px;font-weight:600}.flashcard-back .sound-btn{margin-top:14px;padding:8px 20px;border:none;border-radius:40px;font-size:18px;cursor:pointer}.flashcard-back .mark-btn{margin-top:8px;padding:6px 18px;border:none;border-radius:30px;font-size:13px;cursor:pointer}.flashcard-nav{display:flex;gap:14px;align-items:center;justify-content:center}.flashcard-nav button{padding:10px 22px;border-radius:40px;font-size:13px;cursor:pointer}.flashcard-nav .counter{font-size:13px;min-width:55px;text-align:center}.feedback{margin-top:12px;padding:12px 16px;border-radius:16px;font-weight:500;font-size:13px}.progress-bar{width:100%;max-width:380px;height:5px;border-radius:10px;overflow:hidden;margin-top:8px}.progress-bar .fill{height:100%;background:linear-gradient(90deg,#a855f7,#ec4899);width:0%;transition:width 0.3s}.stats{display:flex;justify-content:space-between;width:100%;max-width:380px;font-size:12px}${styleCSS}.magic-particle{position:fixed;pointer-events:none;z-index:999;animation:particleBurst 0.8s ease-out forwards}.magic-particle.circle{border-radius:50%}.magic-particle.square{border-radius:2px}.magic-particle.diamond{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}.magic-particle.triangle{clip-path:polygon(50% 0%,0% 100%,100% 100%)}@keyframes particleBurst{0%{transform:translate(0,0)scale(1);opacity:1}100%{transform:translate(calc(cos(var(--angle))*var(--distance)),calc(sin(var(--angle))*var(--distance)))scale(0);opacity:0}}.firework{position:fixed;pointer-events:none;z-index:998;animation:fireworkBurst 1.2s ease-out forwards}@keyframes fireworkBurst{0%{transform:translate(0,0)scale(1);opacity:1}100%{transform:translate(calc(cos(var(--angle))*var(--dist)),calc(sin(var(--angle))*var(--dist)))scale(0);opacity:0}}</style></head><body><h1>🖼️ <span>${topic}</span></h1><div class="subhead">Click to flip. ⌨️ ← → arrows · Space · R</div><div class="flashcard-container"><div class="flashcard" id="flashcardEl"><div class="flashcard-inner"><div class="flashcard-front" id="fcFront"></div><div class="flashcard-back" id="fcBack"></div></div></div><div class="flashcard-nav"><button id="fcPrev">◀</button><span class="counter" id="fcCounter">1/${data.length}</span><button id="fcNext">▶</button><button id="fcShuffle">🔀</button></div><div class="progress-bar"><div class="fill" id="progressFill"></div></div><div class="stats"><span id="statsText">0/${data.length}</span><span id="statsPct">0%</span></div><div class="feedback">💡 Click or Space to flip. ← → arrows. R to shuffle.</div></div><script>const cards=${JSON.stringify(data)};let idx=0;let flipped=false;let progress=JSON.parse(localStorage.getItem('fcProgress'))||{};let lastPct=-1;function render(){if(!cards.length)return;const c=cards[idx];document.getElementById('fcFront').innerHTML=c.image?'<img src="'+c.image+'" alt="'+c.word+'"/>':'<div class="placeholder">🖼️</div>';const learned=progress[c.word]||false;document.getElementById('fcBack').innerHTML='<div class="word">'+c.word+'</div><button class="sound-btn" id="fcSoundBtn">🔊</button><button class="mark-btn" id="fcMarkBtn">'+(learned?'✅ Learned':'📘 Mark')+'</button>';document.getElementById('fcCounter').textContent=(idx+1)+'/'+cards.length;document.getElementById('flashcardEl').classList.toggle('flipped',flipped);const done=Object.keys(progress).filter(k=>progress[k]).length;const pct=cards.length>0?Math.round((done/cards.length)*100):0;document.getElementById('progressFill').style.width=pct+'%';document.getElementById('statsText').textContent=done+'/'+cards.length;document.getElementById('statsPct').textContent=pct+'%';if(lastPct>=0&&lastPct<100&&pct===100)spawnFireworks();lastPct=pct;setTimeout(()=>{const sb=document.getElementById('fcSoundBtn');if(sb)sb.onclick=e=>{e.stopPropagation();const w=cards[idx]?.word;if(w){const u=new SpeechSynthesisUtterance(w);u.lang='en-GB';u.rate=0.8;speechSynthesis.speak(u)}};const mb=document.getElementById('fcMarkBtn');if(mb)mb.onclick=e=>{e.stopPropagation();const w=cards[idx]?.word;if(w){progress[w]=!progress[w];localStorage.setItem('fcProgress',JSON.stringify(progress));render()}}},50)}function playSound(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=800;o.type='sine';g.gain.setValueAtTime(0.2,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.15);o.start();o.stop(ctx.currentTime+0.15)}catch(e){}}function spawnMagic(x,y){const shapes=['circle','diamond','square','triangle'];const colors=['#a855f7','#ec4899','#06b6d4','#facc15','#ff6b6b'];for(let i=0;i<14;i++){const p=document.createElement('div');p.className='magic-particle '+shapes[Math.floor(Math.random()*4)];const s=8+Math.random()*16;p.style.width=s+'px';p.style.height=s+'px';p.style.left=x+'px';p.style.top=y+'px';p.style.background=colors[Math.floor(Math.random()*5)];p.style.setProperty('--angle',Math.random()*360);p.style.setProperty('--distance',50+Math.random()*120+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),800)}}function spawnFireworks(){const cx=innerWidth/2,cy=innerHeight/2;const colors=['#a855f7','#ec4899','#facc15','#06b6d4','#ff6b6b','#86efac','#fff'];for(let i=0;i<50;i++){const p=document.createElement('div');p.className='firework';const s=5+Math.random()*12;p.style.width=s+'px';p.style.height=s+'px';p.style.left=cx+'px';p.style.top=cy+'px';p.style.background=colors[Math.floor(Math.random()*7)];p.style.borderRadius=Math.random()>0.5?'50%':'2px';p.style.setProperty('--angle',Math.random()*360);p.style.setProperty('--dist',100+Math.random()*350+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),1200)}}document.getElementById('flashcardEl').onclick=function(e){flipped=!flipped;playSound();const r=this.getBoundingClientRect();spawnMagic(r.left+r.width/2,r.top+r.height/2);render()};document.getElementById('fcPrev').onclick=()=>{idx=(idx-1+cards.length)%cards.length;flipped=false;render()};document.getElementById('fcNext').onclick=()=>{idx=(idx+1)%cards.length;flipped=false;render()};document.getElementById('fcShuffle').onclick=()=>{for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}idx=0;flipped=false;render()};document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();idx=(idx-1+cards.length)%cards.length;flipped=false;render()}else if(e.key==='ArrowRight'){e.preventDefault();idx=(idx+1)%cards.length;flipped=false;render()}else if(e.key===' '){e.preventDefault();flipped=!flipped;playSound();const el=document.getElementById('flashcardEl');if(el){const r=el.getBoundingClientRect();spawnMagic(r.left+r.width/2,r.top+r.height/2)}render()}else if(e.key==='r'||e.key==='R'){e.preventDefault();for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}idx=0;flipped=false;render()}});render();<\/script></body></html>`;
+            const blob = new Blob([html], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'flashcards_' + topic.toLowerCase().replace(/\s+/g, '_') + '.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+
+        function saveAsPDF() {
+            if (flashcardData.length === 0) { alert('Please add at least one flashcard.'); return; }
+            const printWindow = window.open('', '_blank', 'width=800,height=600'); if (!printWindow) { alert('Please allow pop-ups.'); return; }
+            const cardsPerPage = 2; const pages = []; for (let i = 0; i < flashcardData.length; i += cardsPerPage) pages.push(flashcardData.slice(i, i + cardsPerPage));
+            let pagesHtml = ''; pages.forEach(pageCards => { let cardsHtml = ''; pageCards.forEach(card => { cardsHtml += `<div class="card"><div class="card-image">${card.image?`<img src="${card.image}" alt="${card.word}"/>`:'<div class="no-image">🖼️</div>'}</div><div class="card-word">${card.word}</div></div>`; }); if (pageCards.length === 1) cardsHtml += `<div class="card empty-card"></div>`; pagesHtml += `<div class="page">${cardsHtml}</div>`; });
+            printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Flashcards PDF</title><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;background:white}.page{width:210mm;height:297mm;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;gap:10mm;padding:12mm 18mm;page-break-after:always;background:white;box-sizing:border-box;margin:0 auto;overflow:hidden}.page:last-child{page-break-after:auto}.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:#faf8f6;border-radius:6mm;padding:6mm 10mm;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e0dcd6;width:100%;flex:1;min-height:0;overflow:hidden}.card-image{flex:1;display:flex;justify-content:center;align-items:center;width:100%;overflow:hidden;border-radius:4mm;background:#f0edea;min-height:0}.card-image img{max-width:100%;max-height:100%;object-fit:contain;border-radius:3mm}.card-image .no-image{font-size:50px;opacity:0.2}.card-word{font-size:20px;font-weight:700;color:#1a1a2e;margin-top:4mm;text-align:center;font-family:'Georgia','Times New Roman',serif}.empty-card{background:transparent;border:1px dashed #d5d0c8;box-shadow:none}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{margin:0;width:210mm;height:297mm;page-break-after:always}.page:last-child{page-break-after:auto}}@page{size:A4 portrait;margin:0}</style></head><body>${pagesHtml}<script>window.onload=function(){setTimeout(window.print,500)}<\/script></body></html>`);
+            printWindow.document.close();
+        }
+
+        renderList(); generatePreview();
+        saveHtmlBtn.onclick = saveAsHTML;
+        savePdfBtn.onclick = saveAsPDF;
+        topicInput.addEventListener('input', generatePreview);
+    </script>
+</body>
+</html>
